@@ -21,7 +21,9 @@ This wrapper enables seamless integration of interactive video players into Vue 
 ## Features
 
 - **Declarative Props**: Control the player via reactive Vue props.
-- **Event Handling**: Listen to player events using a simple `onAnalyticsEvent` callback.
+- **Event Handling**: Handle core analytics through a callback or Vue event listener.
+- **Live Session Sync**: Pass a core `LiveSyncAdapter` and listen to typed live room events.
+- **Decision Persistence**: Supply a core `DecisionAdapter` without coupling Vue to a backend.
 - **Dynamic Content**: Update cue points and translations on the fly.
 - **Direct Player Access**: Get direct access to the underlying `@interactive-video-labs/core` player instance.
 - **TypeScript Support**: Fully typed for a better development experience.
@@ -29,6 +31,7 @@ This wrapper enables seamless integration of interactive video players into Vue 
 ## Installation
 
 Install the package and its peer dependencies using your favorite package manager:
+The wrapper requires `@interactive-video-labs/core` version `^0.3.1`.
 
 ```bash
 # With pnpm
@@ -79,27 +82,85 @@ function handleAnalyticsEvent(event, payload) {
 </template>
 ```
 
+### Live Session Sync and Decision Persistence
+
+The wrapper accepts the core `liveSync` configuration and `decisionAdapter` as initialization
+props. They are passed through to `IVLabsPlayer` and do not recreate the player when changed.
+Create the adapters before mounting the component; the player disconnects its live sync transport
+when the component unmounts.
+
+```vue
+<script setup lang="ts">
+import { ref } from 'vue';
+import InteractiveVideo from '@interactive-video-labs/vue';
+import type { LiveSyncConfig } from '@interactive-video-labs/vue';
+import { RemoteApiDecisionAdapter, WebSocketSyncTransport } from '@interactive-video-labs/core';
+
+const player = ref<InstanceType<typeof InteractiveVideo> | null>(null);
+const decisionAdapter = new RemoteApiDecisionAdapter({
+  baseUrl: 'https://api.example.com/v1',
+  sessionId: 'workshop-123',
+  userId: 'student-456',
+});
+const liveSync: LiveSyncConfig = {
+  adapter: new WebSocketSyncTransport({
+    url: 'wss://live.example.com/sessions',
+    roomId: 'workshop-123',
+    clientId: 'student-456',
+  }),
+  role: 'participant',
+  driftToleranceSeconds: 0.75,
+};
+
+function handlePollTally(payload: { cueId?: string; counts: Record<string, number> }) {
+  console.log('Live poll tally:', payload);
+}
+</script>
+
+<template>
+  <InteractiveVideo
+    ref="player"
+    video-url="https://example.com/workshop.mp4"
+    :live-sync="liveSync"
+    :decision-adapter="decisionAdapter"
+    @room-state-change="console.log('Room state:', $event)"
+    @playback-sync="console.log('Playback update:', $event)"
+    @poll-tally="handlePollTally"
+    @presence-update="console.log('Presence:', $event)"
+  />
+  <button type="button" @click="player?.syncToLive()">Sync to Live</button>
+</template>
+```
+
+The component also emits `sync-state-change`, `cue-triggered`, `node-entered`,
+`decision-submitted`, `live-analytics-update`, and the complete `live-sync-event` union. The
+live sync and decision adapter types are re-exported from
+`@interactive-video-labs/vue`; concrete transports and persistence adapters are provided by core.
+
 ## API Reference
 
 ### Props
 
 The component accepts the following props:
 
-| Prop               | Type                                                          | Required | Default | Description                                                                |
-| ------------------ | ------------------------------------------------------------- | -------- | ------- | -------------------------------------------------------------------------- |
-| `videoUrl`         | `string`                                                      | `true`   | -       | The URL of the video to be loaded.                                         |
-| `cues`             | `CuePoint[]`                                                  | `false`  | `[]`    | An array of cue points for interactive events. Can be updated dynamically. |
-| `translations`     | `Translations`                                                | `false`  | `{}`    | An object containing translations for the player UI.                       |
-| `onAnalyticsEvent` | `(event: AnalyticsEvent, payload?: AnalyticsPayload) => void` | `false`  | -       | Callback function for analytics events emitted by the player.              |
-| `autoplay`         | `boolean`                                                     | `false`  | `false` | Whether the video should start playing automatically.                      |
-| `loop`             | `boolean`                                                     | `false`  | `false` | Whether the video should loop.                                             |
-| `locale`           | `string`                                                      | `false`  | `'en'`  | The locale to be used for the player (e.g., 'en', 'es').                   |
+| Prop               | Type                                                          | Required | Default | Description                                                                 |
+| ------------------ | ------------------------------------------------------------- | -------- | ------- | --------------------------------------------------------------------------- |
+| `videoUrl`         | `string`                                                      | `true`   | -       | The URL of the video to be loaded.                                          |
+| `cues`             | `CuePoint[]`                                                  | `false`  | `[]`    | An array of cue points for interactive events. Can be updated dynamically.  |
+| `translations`     | `Translations`                                                | `false`  | `{}`    | An object containing translations for the player UI.                        |
+| `onAnalyticsEvent` | `(event: AnalyticsEvent, payload?: AnalyticsPayload) => void` | `false`  | -       | Callback function for analytics events emitted by the player.               |
+| `autoplay`         | `boolean`                                                     | `false`  | `false` | Whether the video should start playing automatically.                       |
+| `loop`             | `boolean`                                                     | `false`  | `false` | Whether the video should loop.                                              |
+| `locale`           | `string`                                                      | `false`  | `'en'`  | The locale to be used for the player (e.g., 'en', 'es').                    |
+| `liveSync`         | `LiveSyncConfig`                                              | `false`  | -       | Core live sync adapter and synchronization options, read at initialization. |
+| `decisionAdapter`  | `DecisionAdapter`                                             | `false`  | -       | Core adapter used to persist user decisions, read at initialization.        |
 
 Any additional attributes passed to the component will be forwarded to the underlying `@interactive-video-labs/core` player configuration.
 
 ### Events
 
-Player events are emitted through the `onAnalyticsEvent` prop.
+Core analytics events are available through both the legacy `onAnalyticsEvent` callback and the
+`analytics-event` component event. Live analytics updates use `live-analytics-update`.
 
 **Available Events:**
 

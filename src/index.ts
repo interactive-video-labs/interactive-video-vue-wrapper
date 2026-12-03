@@ -6,6 +6,33 @@ import {
   Translations,
   AnalyticsEvent,
   AnalyticsPayload,
+  DecisionAdapter,
+  LivePlaybackSync,
+  LiveRoomState,
+  LiveSyncConfig,
+  LiveSyncEvent,
+  LiveSyncStatusEvent,
+} from '@interactive-video-labs/core';
+
+export type {
+  Decision,
+  DecisionAdapter,
+  AnalyticsEvent,
+  AnalyticsPayload,
+  LivePlaybackSync,
+  LiveRoomState,
+  LiveSyncAdapter,
+  LiveSyncClientMessage,
+  LiveSyncConfig,
+  LiveSyncEvent,
+  LiveSyncRole,
+  LiveSyncStatus,
+  LiveSyncStatusEvent,
+  PlaybackProgress,
+  RemoteApiDecisionAdapterOptions,
+  RemoteApiSyncEvent,
+  RemoteApiSyncOperation,
+  WebSocketSyncTransportOptions,
 } from '@interactive-video-labs/core';
 
 /**
@@ -33,6 +60,14 @@ export interface InteractiveVideoProps extends Omit<
    * An object containing translations for the player.
    */
   translations?: Translations;
+  /**
+   * Optional live synchronization settings. This is read when the player is initialized.
+   */
+  liveSync?: LiveSyncConfig;
+  /**
+   * Optional adapter for persisting user decisions. This is read when the player is initialized.
+   */
+  decisionAdapter?: DecisionAdapter;
 }
 
 /**
@@ -41,6 +76,26 @@ export interface InteractiveVideoProps extends Omit<
  */
 export default defineComponent({
   name: 'InteractiveVideo',
+  emits: {
+    'analytics-event': (event: AnalyticsEvent, payload?: AnalyticsPayload) =>
+      typeof event === 'string' && (payload === undefined || typeof payload === 'object'),
+    'live-analytics-update': (data: Record<string, unknown>) => typeof data === 'object',
+    'live-sync-event': (event: LiveSyncEvent) => typeof event.type === 'string',
+    'room-state-change': (state: LiveRoomState) => typeof state.videoTimestamp === 'number',
+    'sync-state-change': (status: LiveSyncStatusEvent) => typeof status.status === 'string',
+    'playback-sync': (update: LivePlaybackSync) => typeof update.action === 'string',
+    'cue-triggered': (payload: Extract<LiveSyncEvent, { type: 'cue:triggered' }>['payload']) =>
+      typeof payload.cueId === 'string',
+    'node-entered': (payload: Extract<LiveSyncEvent, { type: 'node:entered' }>['payload']) =>
+      typeof payload.nodeId === 'string',
+    'decision-submitted': (
+      payload: Extract<LiveSyncEvent, { type: 'decision:submitted' }>['payload'],
+    ) => typeof payload.decision.cueId === 'string',
+    'poll-tally': (payload: Extract<LiveSyncEvent, { type: 'poll:tally' }>['payload']) =>
+      typeof payload.counts === 'object' && payload.counts !== null,
+    'presence-update': (payload: Extract<LiveSyncEvent, { type: 'presence:update' }>['payload']) =>
+      Array.isArray(payload.participants),
+  },
   props: {
     /**
      * The URL of the video to be loaded.
@@ -76,6 +131,14 @@ export default defineComponent({
      * The ID of the target HTML element where the player will be mounted.
      */
     targetElementId: { type: String },
+    /**
+     * Optional live synchronization settings.
+     */
+    liveSync: { type: Object as PropType<LiveSyncConfig> },
+    /**
+     * Optional adapter for persisting user decisions.
+     */
+    decisionAdapter: { type: Object as PropType<DecisionAdapter> },
   },
   /**
    * The setup function for the component.
@@ -84,9 +147,10 @@ export default defineComponent({
    * @param expose Function to expose properties to the parent component.
    * @returns A render function that creates the component's DOM structure.
    */
-  setup(props, { attrs, expose }) {
-    const containerRef = ref<HTMLDivElement | null>(null);
+  setup(props, { attrs, emit, expose }) {
     const playerRef = ref<IVLabsPlayer | null>(null);
+    const unsubscribeLiveSync: Array<() => void> = [];
+    let isUnmounted = false;
 
     // Determine the ID to be used by the IVLabsPlayer.
     // If targetElementId is provided, use it directly.
@@ -95,7 +159,7 @@ export default defineComponent({
       props.targetElementId || `ivlabs-player-${Math.random().toString(36).substr(2, 9)}`;
 
     const initializePlayer = () => {
-      if (playerRef.value) {
+      if (isUnmounted || playerRef.value) {
         return; // Player already initialized
       }
 
@@ -112,6 +176,8 @@ export default defineComponent({
         autoplay: props.autoplay,
         loop: props.loop,
         locale: props.locale,
+        liveSync: props.liveSync,
+        decisionAdapter: props.decisionAdapter,
       };
 
       try {
@@ -119,24 +185,56 @@ export default defineComponent({
         const player = new IVLabsPlayer(playerTargetId, playerConfig);
         playerRef.value = player;
 
-        if (props.onAnalyticsEvent) {
-          const analyticsHandler = props.onAnalyticsEvent;
-          const eventsToRegister: AnalyticsEvent[] = [
-            'PLAYER_LOADED',
-            'VIDEO_STARTED',
-            'VIDEO_PAUSED',
-            'VIDEO_ENDED',
-            'CUE_TRIGGERED',
-            'INTERACTION_COMPLETED',
-            'ERROR',
-          ];
+        const eventsToRegister: AnalyticsEvent[] = [
+          'PLAYER_LOADED',
+          'VIDEO_STARTED',
+          'VIDEO_PAUSED',
+          'VIDEO_ENDED',
+          'CUE_TRIGGERED',
+          'INTERACTION_COMPLETED',
+          'ERROR',
+        ];
 
-          eventsToRegister.forEach((event) => {
-            player.on(event, (payload?: AnalyticsPayload) => {
-              analyticsHandler(event, payload);
-            });
+        eventsToRegister.forEach((event) => {
+          player.on(event, (payload?: AnalyticsPayload) => {
+            emit('analytics-event', event, payload);
           });
-        }
+        });
+
+        unsubscribeLiveSync.push(
+          player.onLiveSyncEvent((event) => {
+            emit('live-sync-event', event);
+            switch (event.type) {
+              case 'room:state':
+                emit('room-state-change', event.payload);
+                break;
+              case 'playback:sync':
+                emit('playback-sync', event.payload);
+                break;
+              case 'cue:triggered':
+                emit('cue-triggered', event.payload);
+                break;
+              case 'node:entered':
+                emit('node-entered', event.payload);
+                break;
+              case 'decision:submitted':
+                emit('decision-submitted', event.payload);
+                break;
+              case 'poll:tally':
+                emit('poll-tally', event.payload);
+                break;
+              case 'analytics:updated':
+                emit('live-analytics-update', event.payload.data);
+                break;
+              case 'presence:update':
+                emit('presence-update', event.payload);
+                break;
+            }
+          }),
+          player.onLiveSyncStatus((status) => {
+            emit('sync-state-change', status);
+          }),
+        );
 
         if (props.cues) {
           player.loadCues(props.cues);
@@ -158,6 +256,8 @@ export default defineComponent({
     });
 
     onUnmounted(() => {
+      isUnmounted = true;
+      unsubscribeLiveSync.splice(0).forEach((unsubscribe) => unsubscribe());
       if (playerRef.value) {
         playerRef.value.destroy();
         playerRef.value = null;
@@ -190,27 +290,23 @@ export default defineComponent({
       { deep: true },
     );
 
-    // Expose the player instance to the parent component.
-    expose({ playerRef });
-
-    /**
-     * The render function for the component.
-     * @returns A VNode representing the container div for the player.
-     */
-    return () => {
-      if (props.targetElementId) {
-        // If targetElementId is provided, this component does not render a div.
-        // It expects the user to provide the div with that ID.
-        return null;
-      } else {
-        // If no targetElementId is provided, this component renders its own div.
-        return h('div', {
-          ref: containerRef,
-          id: playerTargetId, // Use the generated ID for this div
-          style: { width: '100%', height: 'auto' },
-          'data-testid': 'interactive-video-container',
-        });
-      }
+    const syncToLive = (): void => {
+      playerRef.value?.syncToLive();
     };
+
+    expose({ playerRef, syncToLive });
+
+    return { playerRef, syncToLive, playerTargetId };
+  },
+  render() {
+    if (this.targetElementId) {
+      return null;
+    }
+
+    return h('div', {
+      id: this.playerTargetId,
+      style: { width: '100%', height: 'auto' },
+      'data-testid': 'interactive-video-container',
+    });
   },
 });
