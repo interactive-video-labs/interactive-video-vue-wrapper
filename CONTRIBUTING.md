@@ -35,6 +35,11 @@ If you find a bug, please open an issue on our [GitHub Issues page](https://gith
 - Screenshots or videos if applicable.
 - Your environment (Vue version, browser, OS, etc.).
 
+### Reporting Security Vulnerabilities
+
+Do not report security vulnerabilities in public issues. Follow the [Security Policy](SECURITY.md)
+and submit a private GitHub security advisory so the issue can be investigated and disclosed safely.
+
 ### Suggesting Enhancements
 
 If you have an idea for a new feature or an improvement, please open an issue on our [GitHub Issues page](https://github.com/interactive-video-labs/interactive-video-vue-wrapper/issues). When suggesting an enhancement, please include:
