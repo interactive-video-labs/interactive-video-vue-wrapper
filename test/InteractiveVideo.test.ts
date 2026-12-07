@@ -17,7 +17,9 @@ vi.mock('@interactive-video-labs/core', () => {
     emit: vi.fn(), // Mock the emit method
   };
   return {
-    IVLabsPlayer: vi.fn(() => mockPlayer),
+    IVLabsPlayer: vi.fn(function () {
+      return mockPlayer;
+    }),
   };
 });
 
