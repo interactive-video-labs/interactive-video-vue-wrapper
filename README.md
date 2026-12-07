@@ -225,6 +225,10 @@ For detailed development setup, project structure, testing, build, and publishin
 
 Contributions are welcome! Please read our [Contributing Guidelines](CONTRIBUTING.md) to get started.
 
+## Security
+
+To report a security vulnerability, please follow our [Security Policy](SECURITY.md).
+
 ## License
 
 This project is licensed under the MIT License. See the [LICENSE](LICENSE) file for details.
