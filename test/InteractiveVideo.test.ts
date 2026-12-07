@@ -2,7 +2,11 @@ import { mount } from '@vue/test-utils';
 import InteractiveVideo from '../src/index';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { IVLabsPlayer } from '@interactive-video-labs/core';
-import type { AnalyticsPayload, DecisionAdapter, LiveSyncConfig } from '@interactive-video-labs/core';
+import type {
+  AnalyticsPayload,
+  DecisionAdapter,
+  LiveSyncConfig,
+} from '@interactive-video-labs/core';
 
 // Mock the IVLabsPlayer
 vi.mock('@interactive-video-labs/core', () => {
