@@ -6,6 +6,7 @@ import type {
   AnalyticsPayload,
   DecisionAdapter,
   LiveSyncConfig,
+  PlayerProtectionConfig,
 } from '@interactive-video-labs/core';
 
 // Mock the IVLabsPlayer
@@ -145,6 +146,48 @@ describe('InteractiveVideo', () => {
     );
 
     await wrapper.setProps({ liveSync: undefined, decisionAdapter: undefined });
+    expect(IVLabsPlayer).toHaveBeenCalledTimes(1);
+  });
+
+  it('passes protection options and uses the latest stream-token refresh callback without reinitializing', async () => {
+    const initialRefresh = vi.fn().mockResolvedValue('https://example.com/initial.m3u8');
+    const updatedRefresh = vi.fn().mockResolvedValue('https://example.com/updated.m3u8');
+    const protection: PlayerProtectionConfig = {
+      preventContextMenu: true,
+      disableDownloadAttribute: true,
+      disablePictureInPicture: true,
+      blockSaveShortcut: true,
+      watermark: { enabled: true, text: 'user_1042', opacity: 0.15 },
+      onStreamTokenExpiring: initialRefresh,
+    };
+    const wrapper = mount(InteractiveVideo, {
+      props: {
+        videoUrl: 'https://example.com/video.m3u8',
+        protection,
+      },
+      attachTo: document.body,
+    });
+
+    vi.runAllTimers();
+    await wrapper.vm.$nextTick();
+
+    const playerConfig = (IVLabsPlayer as any).mock.calls[0][1];
+    expect(playerConfig.protection).toMatchObject({
+      preventContextMenu: true,
+      disableDownloadAttribute: true,
+      disablePictureInPicture: true,
+      blockSaveShortcut: true,
+      watermark: { enabled: true, text: 'user_1042', opacity: 0.15 },
+    });
+
+    await wrapper.setProps({
+      protection: { ...protection, onStreamTokenExpiring: updatedRefresh },
+    });
+    const context = { videoUrl: 'https://example.com/video.m3u8', expiresAt: Date.now() };
+    await playerConfig.protection.onStreamTokenExpiring(context);
+
+    expect(updatedRefresh).toHaveBeenCalledWith(context);
+    expect(initialRefresh).not.toHaveBeenCalled();
     expect(IVLabsPlayer).toHaveBeenCalledTimes(1);
   });
 

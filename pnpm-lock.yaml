@@ -237,8 +237,8 @@ importers:
   .:
     dependencies:
       '@interactive-video-labs/core':
-        specifier: ^0.3.1
-        version: 0.3.7
+        specifier: ^0.3.9
+        version: 0.3.9
       vue:
         specifier: ^3.0.0
         version: 3.5.47(typescript@6.0.3)
@@ -694,10 +694,10 @@ packages:
       }
     engines: { node: '>=18.18' }
 
-  '@interactive-video-labs/core@0.3.7':
+  '@interactive-video-labs/core@0.3.9':
     resolution:
       {
-        integrity: sha512-6qbCtRyCLiBI8Pq56AYR9wF6yIGdsvWr1RpCGfcEMZYQDpPW+x3Ntuk7IumIUDTv2eCO4BZhwkHjeTv6ybW0HQ==,
+        integrity: sha512-NYu/YR8dV9TCuf0B33jPM9zLo9IHaAG3932xXNpMuAm0JwwTxXXWCsTss/hIjE9FSPdGQtLGT7E9lfs4HPRoVw==,
       }
 
   '@isaacs/nonrecursive-glob-match@1.1.0':
@@ -3095,7 +3095,7 @@ snapshots:
 
   '@humanwhocodes/retry@0.4.3': {}
 
-  '@interactive-video-labs/core@0.3.7': {}
+  '@interactive-video-labs/core@0.3.9': {}
 
   '@isaacs/nonrecursive-glob-match@1.1.0': {}
 

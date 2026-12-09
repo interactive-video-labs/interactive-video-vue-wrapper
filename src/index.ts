@@ -12,6 +12,7 @@ import {
   LiveSyncConfig,
   LiveSyncEvent,
   LiveSyncStatusEvent,
+  PlayerProtectionConfig,
 } from '@interactive-video-labs/core';
 
 export type {
@@ -29,11 +30,15 @@ export type {
   LiveSyncStatus,
   LiveSyncStatusEvent,
   PlaybackProgress,
+  PlayerProtectionConfig,
   RemoteApiDecisionAdapterOptions,
   RemoteApiSyncEvent,
   RemoteApiSyncOperation,
+  StreamTokenRefreshResult,
   WebSocketSyncTransportOptions,
 } from '@interactive-video-labs/core';
+
+export type WatermarkConfig = NonNullable<PlayerProtectionConfig['watermark']>;
 
 /**
  * Props for the InteractiveVideo component.
@@ -68,13 +73,17 @@ export interface InteractiveVideoProps extends Omit<
    * Optional adapter for persisting user decisions. This is read when the player is initialized.
    */
   decisionAdapter?: DecisionAdapter;
+  /**
+   * Optional client-side deterrents, watermark, and signed-stream refresh settings.
+   */
+  protection?: PlayerProtectionConfig;
 }
 
 /**
  * A Vue component that wraps the IVLabsPlayer to provide interactive video capabilities.
  * It handles the lifecycle of the player, including initialization, updates, and destruction.
  */
-export default defineComponent({
+export const InteractiveVideo = defineComponent({
   name: 'InteractiveVideo',
   emits: {
     'analytics-event': (event: AnalyticsEvent, payload?: AnalyticsPayload) =>
@@ -139,6 +148,10 @@ export default defineComponent({
      * Optional adapter for persisting user decisions.
      */
     decisionAdapter: { type: Object as PropType<DecisionAdapter> },
+    /**
+     * Optional client-side deterrents, watermark, and signed-stream refresh settings.
+     */
+    protection: { type: Object as PropType<PlayerProtectionConfig> },
   },
   /**
    * The setup function for the component.
@@ -178,6 +191,24 @@ export default defineComponent({
         locale: props.locale,
         liveSync: props.liveSync,
         decisionAdapter: props.decisionAdapter,
+        protection: props.protection
+          ? {
+              ...props.protection,
+              ...(props.protection.onStreamTokenExpiring
+                ? {
+                    onStreamTokenExpiring: (context) => {
+                      const onStreamTokenExpiring = props.protection?.onStreamTokenExpiring;
+                      if (!onStreamTokenExpiring) {
+                        throw new Error(
+                          'protection.onStreamTokenExpiring was removed before the stream token expired.',
+                        );
+                      }
+                      return onStreamTokenExpiring(context);
+                    },
+                  }
+                : {}),
+            }
+          : undefined,
       };
 
       try {
@@ -310,3 +341,5 @@ export default defineComponent({
     });
   },
 });
+
+export default InteractiveVideo;
