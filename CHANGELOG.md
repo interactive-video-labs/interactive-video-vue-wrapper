@@ -285,6 +285,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+### Added
+
+- Add typed Core protection options and reactive signed-stream token refresh hooks to the Vue component.
+
 ## 0.1.0 - 2025-08-09
 
 ### Features

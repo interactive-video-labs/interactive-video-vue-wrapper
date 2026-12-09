@@ -51,7 +51,7 @@
     "access": "public"
   },
   "peerDependencies": {
-    "@interactive-video-labs/core": "^0.3.1",
+    "@interactive-video-labs/core": "^0.3.9",
     "vue": "^3.0.0"
   },
   "devDependencies": {

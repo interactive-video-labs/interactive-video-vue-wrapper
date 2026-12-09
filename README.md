@@ -46,7 +46,7 @@ This wrapper enables seamless integration of interactive video players into Vue 
 ## Installation
 
 Install the package and its peer dependencies using your favorite package manager:
-The wrapper requires `@interactive-video-labs/core` version `^0.3.1`.
+The wrapper requires `@interactive-video-labs/core` version `^0.3.9`.
 
 ```bash
 # With pnpm
@@ -152,6 +152,52 @@ The component also emits `sync-state-change`, `cue-triggered`, `node-entered`,
 live sync and decision adapter types are re-exported from
 `@interactive-video-labs/vue`; concrete transports and persistence adapters are provided by core.
 
+### Protection and Signed-Stream Token Refresh
+
+Pass Core's protection options through the `protection` prop to enable client-side download
+deterrents, a watermark, and signed-stream token refresh. Configure the refresh callback before
+mounting; when its function is replaced reactively, the existing player calls the latest function
+without being recreated. Deterrent and watermark settings are applied when the player initializes;
+changing those settings does not recreate or reconfigure the existing player.
+
+```vue
+<script setup lang="ts">
+import { InteractiveVideo, type PlayerProtectionConfig } from '@interactive-video-labs/vue';
+
+const protectionConfig: PlayerProtectionConfig = {
+  preventContextMenu: true,
+  disableDownloadAttribute: true,
+  disablePictureInPicture: true,
+  blockSaveShortcut: true,
+  watermark: {
+    enabled: true,
+    text: 'user_1042 • session_89a',
+    opacity: 0.15,
+  },
+  onStreamTokenExpiring: async () => {
+    const res = await fetch('/api/ivl/stream-token');
+    if (!res.ok) {
+      throw new Error('Unable to refresh the stream token.');
+    }
+    const { signedUrl } = await res.json();
+    return signedUrl;
+  },
+};
+</script>
+
+<template>
+  <InteractiveVideo
+    :cues="[]"
+    :protection="protectionConfig"
+    video-url="https://cdn.example.com/streams/lesson-1/master.m3u8?token=initial_token"
+  />
+</template>
+```
+
+`PlayerProtectionConfig`, `StreamTokenRefreshResult`, and `WatermarkConfig` are available from the
+wrapper. These browser-side protections are deterrents, not a substitute for server-side access
+controls on protected media.
+
 ## API Reference
 
 ### Props
@@ -169,6 +215,7 @@ The component accepts the following props:
 | `locale`           | `string`                                                      | `false`  | `'en'`  | The locale to be used for the player (e.g., 'en', 'es').                    |
 | `liveSync`         | `LiveSyncConfig`                                              | `false`  | -       | Core live sync adapter and synchronization options, read at initialization. |
 | `decisionAdapter`  | `DecisionAdapter`                                             | `false`  | -       | Core adapter used to persist user decisions, read at initialization.        |
+| `protection`       | `PlayerProtectionConfig`                                      | `false`  | -       | Core client-side deterrents, watermark, and signed-stream refresh settings. |
 
 Any additional attributes passed to the component will be forwarded to the underlying `@interactive-video-labs/core` player configuration.
 
