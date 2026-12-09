@@ -1,3 +1,47 @@
+## v0.3.1 2026-12-09
+
+### Added
+
+- add protection options and signed-stream token refresh to InteractiveVideo component
+
+### Changed
+
+- Merge pull request #144 from taj54/main
+- Merge pull request #143 from taj54/main
+- Refactor code structure for improved readability and maintainability
+- Merge pull request #141 from taj54/main
+- update package overrides for glob and minimatch versions in pnpm-workspace.yaml
+- Merge pull request #140 from taj54/main
+- main' into main
+- add pnpm workspace configuration to enable esbuild builds
+- Merge pull request #138 from taj54/main
+- main' into main
+- format import statements for better readability in InteractiveVideo.test.ts
+- Merge pull request #137 from taj54/main
+- Refactor IVLabsPlayer mock to use function syntax for improved clarity
+- Refactor code structure for improved readability and maintainability
+- Merge pull request #134 from interactive-video-labs/dependabot/npm_and_yarn/examples/vite-6.4.5
+- Merge pull request #135 from interactive-video-labs/dependabot/npm_and_yarn/cross-spawn-7.1.2
+- Merge pull request #136 from interactive-video-labs/alert-autofix-1
+- Workflow does not contain permissions
+- bump cross-spawn from 7.0.6 to 7.1.2
+- bump vite from 5.4.19 to 6.4.5 in /examples
+- Merge pull request #131 from interactive-video-labs/dependabot/npm_and_yarn/dev-dependencies-7375585b62
+- Merge pull request #133 from taj54/main
+- //github.com/taj54/interactive-video-vue-wrapper
+- Merge pull request #132 from taj54/main
+- remove Renovate configuration file
+- //github.com/taj54/interactive-video-vue-wrapper
+- update logo source and add additional badges to README.md
+- bump the dev-dependencies group with 10 updates
+- Update Dependabot configuration for npm and GitHub Actions
+- Merge pull request #130 from taj54/main
+- add security reporting guidelines to CONTRIBUTING.md and create SECURITY.md
+- Merge pull request #129 from interactive-video-labs/renovate/pnpm-12.x
+- update pnpm to v12.26.0
+- Merge pull request #127 from taj54/main
+- update @interactive-video-labs/core to version 0.3.1 in pnpm-lock.yaml
+
 ## v0.3.0 2026-12-03
 
 ### Added
