@@ -46,7 +46,7 @@
   "bugs": {
     "url": "https://github.com/interactive-video-labs/interactive-video-vue-wrapper/issues"
   },
-  "packageManager": "pnpm@12.26.0",
+  "packageManager": "pnpm@12.29.0",
   "publishConfig": {
     "access": "public"
   },
@@ -65,7 +65,7 @@
     "eslint": "^10.16.0",
     "eslint-config-prettier": "^10.2.0",
     "eslint-plugin-prettier": "^5.5.7",
-    "jsdom": "^31.0.1",
+    "jsdom": "^31.2.0",
     "prettier": "^3.10.2",
     "rimraf": "^6.1.4",
     "tsup": "^9.0.0",

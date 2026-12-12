@@ -1,45 +1,47 @@
 <template>
   <div>
-    <h1>Interactive Video Examples</h1>
 
-    <h2>Scenario 1: Component Renders Its Own Container</h2>
+
+    <h2> Remote Player Configuration</h2>
     <p>
-      This example does not provide a `targetElementId` prop. The `InteractiveVideo` component will
-      generate its own unique ID and render a `div` for the player.
+      This example loads the player configuration from the supplied JSON URL and passes its settings
+      to the `InteractiveVideo` component.
+    </p>
+    <p v-if="remoteConfigError" role="alert">
+      Unable to load player configuration: {{ remoteConfigError }}
     </p>
     <InteractiveVideo
-      videoUrl="http://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4"
-      :autoplay="false"
-      :loop="false"
-      :cues="exampleCues"
+      v-else-if="remoteConfig"
+      :video-url="remoteConfig.videoUrl"
+      :cues="remoteConfig.cues"
+      :translations="remoteConfig.translations"
+      :protection="remoteConfig.protection"
+      :locale="remoteConfig.locale"
+      :initialState="remoteConfig.initialState"
+      :debugger="remoteConfig.debugger"
       @analytics-event="handleAnalyticsEvent"
-      style="width: 600px; height: 337.5px; border: 1px solid blue"
+      style="width: 600px; height: 337.5px; border: 1px solid purple"
     />
-
-    <h2>Scenario 2: External Container Provided</h2>
-    <p>
-      This example provides a `targetElementId` prop (`my-custom-player-container`). The
-      `InteractiveVideo` component will attach to the `div` with this ID, which is rendered
-      externally.
-    </p>
-    <div
-      id="my-custom-player-container"
-      style="width: 600px; height: 337.5px; border: 1px solid green"
-    ></div>
-    <InteractiveVideo
-      videoUrl="http://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4"
-      targetElementId="my-custom-player-container"
-      :autoplay="false"
-      :loop="false"
-      @analytics-event="handleAnalyticsEvent"
-    />
+    <p v-else>Loading player configuration...</p>
   </div>
 </template>
 
 <script lang="ts">
-import { defineComponent } from 'vue';
+import { defineComponent, onMounted, ref } from 'vue';
 import InteractiveVideo from '../src'; // Adjust path as needed
-import { CuePoint } from '@interactive-video-labs/core';
+import type { CuePoint, PlayerProtectionConfig, Translations } from '@interactive-video-labs/core';
+
+const PLAYER_CONFIG_URL = 'https://interactive-video-labs.github.io/data/ivlabs-player-config.json';
+
+interface RemotePlayerConfig {
+  videoUrl: string;
+  protection?: PlayerProtectionConfig;
+  cues?: CuePoint[];
+  initialState?: string;
+  debugger?: boolean;
+  locale?: string;
+  translations?: Translations;
+}
 
 export default defineComponent({
   name: 'ExampleInteractiveVideo',
@@ -47,45 +49,40 @@ export default defineComponent({
     InteractiveVideo,
   },
   setup() {
+    const remoteConfig = ref<RemotePlayerConfig | null>(null);
+    const remoteConfigError = ref('');
+
     const handleAnalyticsEvent = (event: string, payload?: any) => {
       console.log(`Analytics Event: ${event}`, payload);
     };
 
-    const exampleCues: CuePoint[] = [
-      {
-        id: 'segmentChange',
-        time: 10,
-        label: 'Segment Change',
-        payload: {
-          interaction: {
-            type: 'choice-video-segment-change',
-            title: 'Choose your path',
-            description: 'Select a video segment to jump to.',
-            question: 'Where would you like to go?',
-            options: [
-              {
-                level: 'Segment A',
-                video: 'https://interactive-video-labs.github.io/assets/sample-interaction-1.mp4',
-              },
-              {
-                level: 'Segment B',
-                video: 'https://interactive-video-labs.github.io/assets/sample-interaction-2.mp4',
-              },
-            ],
-          },
-        },
-      },
-      {
-        id: 'intro',
-        time: 2,
-        label: 'Introduction',
-        payload: { message: 'Welcome!' },
-      },
-    ];
+    const loadRemoteConfig = async () => {
+      try {
+        const response = await fetch(PLAYER_CONFIG_URL);
+        if (!response.ok) {
+          throw new Error(`Request failed with status ${response.status}`);
+        }
+
+        const config = (await response.json()) as RemotePlayerConfig;
+        if (typeof config.videoUrl !== 'string') {
+          throw new Error('The remote configuration is missing a valid videoUrl.');
+        }
+
+        remoteConfig.value = config;
+      } catch (error) {
+        remoteConfigError.value =
+          error instanceof Error ? error.message : 'An unknown error occurred.';
+        console.error('Unable to load remote player configuration:', error);
+      }
+    };
+
+    onMounted(loadRemoteConfig);
 
     return {
       handleAnalyticsEvent,
-      exampleCues,
+      remoteConfig,
+      remoteConfigError,
+
     };
   },
 });
