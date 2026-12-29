@@ -39,14 +39,16 @@ This wrapper enables seamless integration of interactive video players into Vue 
 - **Event Handling**: Handle core analytics through a callback or Vue event listener.
 - **Live Session Sync**: Pass a core `LiveSyncAdapter` and listen to typed live room events.
 - **Decision Persistence**: Supply a core `DecisionAdapter` without coupling Vue to a backend.
+- **Stream Protection & Failover**: Configure client-side deterrents, watermarking, proactive signed-URL pre-fetching, multi-CDN `fallbackUrls`, bounded `401`/`403` recovery, and host-decoupled request/event hooks.
+- **Reactive Protection Hooks**: `onStreamTokenExpiring`, `resolveMediaRequest`, and `onProtectionEvent` are routed through Vue `ref` indirection so replacing callbacks never recreates `IVLabsPlayer`.
 - **Dynamic Content**: Update cue points and translations on the fly.
-- **Direct Player Access**: Get direct access to the underlying `@interactive-video-labs/core` player instance.
-- **TypeScript Support**: Fully typed for a better development experience.
+- **Direct Player Access**: Get direct access to the underlying `@interactive-video-labs/core` player instance and `syncToLive()`.
+- **TypeScript Support**: Fully typed with re-exported core, live-sync, protection, and delivery types.
 
 ## Installation
 
-Install the package and its peer dependencies using your favorite package manager:
-The wrapper requires `@interactive-video-labs/core` version `^0.3.9`.
+Install the package and its peer dependencies using your favorite package manager.
+The wrapper requires `@interactive-video-labs/core` version `^0.4.0` and `vue` version `^3.0.0`.
 
 ```bash
 # With pnpm
@@ -152,17 +154,26 @@ The component also emits `sync-state-change`, `cue-triggered`, `node-entered`,
 live sync and decision adapter types are re-exported from
 `@interactive-video-labs/vue`; concrete transports and persistence adapters are provided by core.
 
-### Protection and Signed-Stream Token Refresh
+### Protection, Pre-fetch, Multi-CDN Failover, and Signed-Stream Refresh
 
-Pass Core's protection options through the `protection` prop to enable client-side download
-deterrents, a watermark, and signed-stream token refresh. Configure the refresh callback before
-mounting; when its function is replaced reactively, the existing player calls the latest function
-without being recreated. Deterrent and watermark settings are applied when the player initializes;
-changing those settings does not recreate or reconfigure the existing player.
+Pass Core's expanded protection options through the `protection` prop to enable client-side
+download deterrents, a watermark, proactive signed-URL background pre-fetching, multi-CDN
+failover (`fallbackUrls`), bounded `401`/`403` recovery, and host-decoupled request/event hooks.
+
+The `onStreamTokenExpiring`, `resolveMediaRequest`, and `onProtectionEvent` hooks are routed
+through Vue `ref` indirection. When any of those callbacks are replaced reactively, the existing
+player invokes the latest function without being destroyed and recreated. All listeners and hook
+references are cleaned up on unmount.
 
 ```vue
 <script setup lang="ts">
-import { InteractiveVideo, type PlayerProtectionConfig } from '@interactive-video-labs/vue';
+import {
+  InteractiveVideo,
+  type MediaRequestContext,
+  type PlayerProtectionConfig,
+  type ProtectionEvent,
+  type StreamTokenRefreshContext,
+} from '@interactive-video-labs/vue';
 
 const protectionConfig: PlayerProtectionConfig = {
   preventContextMenu: true,
@@ -174,13 +185,39 @@ const protectionConfig: PlayerProtectionConfig = {
     text: 'user_1042 • session_89a',
     opacity: 0.15,
   },
-  onStreamTokenExpiring: async () => {
-    const res = await fetch('/api/ivl/stream-token');
+  expiresAt: Date.now() + 5 * 60 * 1000,
+  refreshBeforeExpiryMs: 30_000,
+  prefetchLeadMs: 20_000,
+  fallbackUrls: [
+    { id: 'cdn-b', url: 'https://cdn-b.example.com/streams/lesson-1/master.m3u8' },
+  ],
+  cdnCooldownMs: 15_000,
+  maxUnauthorizedRetries: 2,
+  onStreamTokenExpiring: async (context: StreamTokenRefreshContext) => {
+    const res = await fetch('/api/ivl/stream-token/refresh', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        videoUrl: context.videoUrl,
+        reason: context.reason,
+        currentTime: context.currentTime,
+        failedUrl: context.failedUrl,
+        statusCode: context.statusCode,
+      }),
+    });
     if (!res.ok) {
       throw new Error('Unable to refresh the stream token.');
     }
-    const { signedUrl } = await res.json();
-    return signedUrl;
+    return res.json(); // { signedUrl, expiresAt?, fallbackUrls? }
+  },
+  resolveMediaRequest: (context: MediaRequestContext) => {
+    if (context.kind === 'segment') {
+      return { credentials: 'include' };
+    }
+    return undefined;
+  },
+  onProtectionEvent: (event: ProtectionEvent) => {
+    console.log('Protection event:', event.type, event.detail);
   },
 };
 </script>
@@ -189,14 +226,20 @@ const protectionConfig: PlayerProtectionConfig = {
   <InteractiveVideo
     :cues="[]"
     :protection="protectionConfig"
-    video-url="https://cdn.example.com/streams/lesson-1/master.m3u8?token=initial_token"
+    video-url="https://cdn-a.example.com/streams/lesson-1/master.m3u8?token=initial_token"
   />
 </template>
 ```
 
-`PlayerProtectionConfig`, `StreamTokenRefreshResult`, and `WatermarkConfig` are available from the
-wrapper. These browser-side protections are deterrents, not a substitute for server-side access
-controls on protected media.
+> **Note:** Client-side protections (context-menu guards, download/PiP restrictions, shortcuts, and watermarks) are deterrents only and are not a substitute for server-side access controls, token validation, or DRM.
+
+## Exported Types
+
+In addition to `InteractiveVideo`, the package re-exports TypeScript types for props, events, live sync, decision adapters, protection, and stream delivery:
+
+- **Protection & Delivery**: `PlayerProtectionConfig`, `ProtectionConfig`, `WatermarkConfig`, `PlayerProtectionWatermarkConfig`, `CdnCandidate`, `RefreshReason`, `StreamTokenRefreshContext`, `StreamTokenRefreshResult`, `MediaRequestKind`, `MediaRequestContext`, `MediaRequestOverride`, `ProtectionEventType`, `ProtectionEvent`
+- **Live Sync & Decisions**: `Decision`, `DecisionAdapter`, `LivePlaybackSync`, `LiveRoomState`, `LiveSyncAdapter`, `LiveSyncClientMessage`, `LiveSyncConfig`, `LiveSyncEvent`, `LiveSyncRole`, `LiveSyncStatus`, `LiveSyncStatusEvent`, `PlaybackProgress`, `RemoteApiDecisionAdapterOptions`, `RemoteApiSyncEvent`, `RemoteApiSyncOperation`, `WebSocketSyncTransportOptions`
+- **Component & Analytics**: `InteractiveVideoProps`, `InteractiveVideoEmits`, `AnalyticsEvent`, `AnalyticsPayload`, `CueTriggeredPayload`, `NodeEnteredPayload`, `DecisionSubmittedPayload`, `PollTallyPayload`, `PresenceUpdatePayload`
 
 ## API Reference
 
@@ -204,18 +247,18 @@ controls on protected media.
 
 The component accepts the following props:
 
-| Prop               | Type                                                          | Required | Default | Description                                                                 |
-| ------------------ | ------------------------------------------------------------- | -------- | ------- | --------------------------------------------------------------------------- |
-| `videoUrl`         | `string`                                                      | `true`   | -       | The URL of the video to be loaded.                                          |
-| `cues`             | `CuePoint[]`                                                  | `false`  | `[]`    | An array of cue points for interactive events. Can be updated dynamically.  |
-| `translations`     | `Translations`                                                | `false`  | `{}`    | An object containing translations for the player UI.                        |
-| `onAnalyticsEvent` | `(event: AnalyticsEvent, payload?: AnalyticsPayload) => void` | `false`  | -       | Callback function for analytics events emitted by the player.               |
-| `autoplay`         | `boolean`                                                     | `false`  | `false` | Whether the video should start playing automatically.                       |
-| `loop`             | `boolean`                                                     | `false`  | `false` | Whether the video should loop.                                              |
-| `locale`           | `string`                                                      | `false`  | `'en'`  | The locale to be used for the player (e.g., 'en', 'es').                    |
-| `liveSync`         | `LiveSyncConfig`                                              | `false`  | -       | Core live sync adapter and synchronization options, read at initialization. |
-| `decisionAdapter`  | `DecisionAdapter`                                             | `false`  | -       | Core adapter used to persist user decisions, read at initialization.        |
-| `protection`       | `PlayerProtectionConfig`                                      | `false`  | -       | Core client-side deterrents, watermark, and signed-stream refresh settings. |
+| Prop               | Type                                                          | Required | Default | Description                                                                                 |
+| ------------------ | ------------------------------------------------------------- | -------- | ------- | ------------------------------------------------------------------------------------------- |
+| `videoUrl`         | `string`                                                      | `true`   | -       | The URL of the video to be loaded.                                                          |
+| `cues`             | `CuePoint[]`                                                  | `false`  | `[]`    | An array of cue points for interactive events. Can be updated dynamically.                  |
+| `translations`     | `Translations`                                                | `false`  | `{}`    | An object containing translations for the player UI.                                        |
+| `onAnalyticsEvent` | `(event: AnalyticsEvent, payload?: AnalyticsPayload) => void` | `false`  | -       | Callback function for analytics events emitted by the player.                               |
+| `autoplay`         | `boolean`                                                     | `false`  | `false` | Whether the video should start playing automatically.                                       |
+| `loop`             | `boolean`                                                     | `false`  | `false` | Whether the video should loop.                                                              |
+| `locale`           | `string`                                                      | `false`  | `'en'`  | The locale to be used for the player (e.g., 'en', 'es').                                    |
+| `liveSync`         | `LiveSyncConfig`                                              | `false`  | -       | Core live sync adapter and synchronization options, read at initialization.                 |
+| `decisionAdapter`  | `DecisionAdapter`                                             | `false`  | -       | Core adapter used to persist user decisions, read at initialization.                        |
+| `protection`       | `PlayerProtectionConfig`                                      | `false`  | -       | Core deterrents, watermark, pre-fetch, multi-CDN failover, recovery, and ref-backed hooks.  |
 
 Any additional attributes passed to the component will be forwarded to the underlying `@interactive-video-labs/core` player configuration.
 
