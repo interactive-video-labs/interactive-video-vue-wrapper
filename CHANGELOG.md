@@ -1,3 +1,18 @@
+## v0.4.0 2026-12-29
+
+### Added
+
+- add reactive hooks, failover options, and docs for core 0.4.0
+
+### Changed
+
+- Merge pull request #154 from taj54/main
+- //github.com/taj54/interactive-video-vue-wrapper
+- Merge pull request #153 from interactive-video-labs/dependabot/npm_and_yarn/dev-dependencies-0c5b0840a7
+- bump the dev-dependencies group across 1 directory with 8 updates
+- Merge pull request #151 from interactive-video-labs/dependabot/github_actions/taj54/universal-version-bump-1.7.2
+- bump taj54/universal-version-bump from 1.7.0 to 1.7.2
+
 ## v0.3.2 2026-12-12
 
 ### Changed
