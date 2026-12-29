@@ -1,3 +1,11 @@
+## v0.3.2 2026-12-12
+
+### Changed
+
+- Merge pull request #147 from taj54/main
+- update pnpm version to 12.29.0 in workflows
+- Refactor code structure for improved readability and maintainability
+
 ## v0.3.1 2026-12-09
 
 ### Added
