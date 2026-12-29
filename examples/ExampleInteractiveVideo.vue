@@ -60,8 +60,7 @@ import InteractiveVideo, {
   type PlayerProtectionConfig,
 } from '../dist';
 
-const PLAYER_CONFIG_URL =
-  'https://interactive-video-labs.github.io/data/ivlabs-player-config.json';
+const PLAYER_CONFIG_URL = 'https://interactive-video-labs.github.io/data/ivlabs-player-config.json';
 
 interface RemotePlayerConfig {
   videoUrl: string;
@@ -183,8 +182,7 @@ async function loadRemoteConfig() {
     if (error instanceof DOMException && error.name === 'AbortError') {
       return;
     }
-    remoteConfigError.value =
-      error instanceof Error ? error.message : 'An unknown error occurred.';
+    remoteConfigError.value = error instanceof Error ? error.message : 'An unknown error occurred.';
     console.error('Unable to load remote player configuration:', error);
   }
 }

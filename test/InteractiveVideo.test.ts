@@ -36,11 +36,11 @@ const { instances, FakeIVLabsPlayer } = vi.hoisted(() => {
     }
 
     onLiveSyncEvent(_cb: unknown): () => void {
-      return () => { };
+      return () => {};
     }
 
     onLiveSyncStatus(_cb: unknown): () => void {
-      return () => { };
+      return () => {};
     }
   }
 
