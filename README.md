@@ -188,9 +188,7 @@ const protectionConfig: PlayerProtectionConfig = {
   expiresAt: Date.now() + 5 * 60 * 1000,
   refreshBeforeExpiryMs: 30_000,
   prefetchLeadMs: 20_000,
-  fallbackUrls: [
-    { id: 'cdn-b', url: 'https://cdn-b.example.com/streams/lesson-1/master.m3u8' },
-  ],
+  fallbackUrls: [{ id: 'cdn-b', url: 'https://cdn-b.example.com/streams/lesson-1/master.m3u8' }],
   cdnCooldownMs: 15_000,
   maxUnauthorizedRetries: 2,
   onStreamTokenExpiring: async (context: StreamTokenRefreshContext) => {
@@ -247,18 +245,18 @@ In addition to `InteractiveVideo`, the package re-exports TypeScript types for p
 
 The component accepts the following props:
 
-| Prop               | Type                                                          | Required | Default | Description                                                                                 |
-| ------------------ | ------------------------------------------------------------- | -------- | ------- | ------------------------------------------------------------------------------------------- |
-| `videoUrl`         | `string`                                                      | `true`   | -       | The URL of the video to be loaded.                                                          |
-| `cues`             | `CuePoint[]`                                                  | `false`  | `[]`    | An array of cue points for interactive events. Can be updated dynamically.                  |
-| `translations`     | `Translations`                                                | `false`  | `{}`    | An object containing translations for the player UI.                                        |
-| `onAnalyticsEvent` | `(event: AnalyticsEvent, payload?: AnalyticsPayload) => void` | `false`  | -       | Callback function for analytics events emitted by the player.                               |
-| `autoplay`         | `boolean`                                                     | `false`  | `false` | Whether the video should start playing automatically.                                       |
-| `loop`             | `boolean`                                                     | `false`  | `false` | Whether the video should loop.                                                              |
-| `locale`           | `string`                                                      | `false`  | `'en'`  | The locale to be used for the player (e.g., 'en', 'es').                                    |
-| `liveSync`         | `LiveSyncConfig`                                              | `false`  | -       | Core live sync adapter and synchronization options, read at initialization.                 |
-| `decisionAdapter`  | `DecisionAdapter`                                             | `false`  | -       | Core adapter used to persist user decisions, read at initialization.                        |
-| `protection`       | `PlayerProtectionConfig`                                      | `false`  | -       | Core deterrents, watermark, pre-fetch, multi-CDN failover, recovery, and ref-backed hooks.  |
+| Prop               | Type                                                          | Required | Default | Description                                                                                |
+| ------------------ | ------------------------------------------------------------- | -------- | ------- | ------------------------------------------------------------------------------------------ |
+| `videoUrl`         | `string`                                                      | `true`   | -       | The URL of the video to be loaded.                                                         |
+| `cues`             | `CuePoint[]`                                                  | `false`  | `[]`    | An array of cue points for interactive events. Can be updated dynamically.                 |
+| `translations`     | `Translations`                                                | `false`  | `{}`    | An object containing translations for the player UI.                                       |
+| `onAnalyticsEvent` | `(event: AnalyticsEvent, payload?: AnalyticsPayload) => void` | `false`  | -       | Callback function for analytics events emitted by the player.                              |
+| `autoplay`         | `boolean`                                                     | `false`  | `false` | Whether the video should start playing automatically.                                      |
+| `loop`             | `boolean`                                                     | `false`  | `false` | Whether the video should loop.                                                             |
+| `locale`           | `string`                                                      | `false`  | `'en'`  | The locale to be used for the player (e.g., 'en', 'es').                                   |
+| `liveSync`         | `LiveSyncConfig`                                              | `false`  | -       | Core live sync adapter and synchronization options, read at initialization.                |
+| `decisionAdapter`  | `DecisionAdapter`                                             | `false`  | -       | Core adapter used to persist user decisions, read at initialization.                       |
+| `protection`       | `PlayerProtectionConfig`                                      | `false`  | -       | Core deterrents, watermark, pre-fetch, multi-CDN failover, recovery, and ref-backed hooks. |
 
 Any additional attributes passed to the component will be forwarded to the underlying `@interactive-video-labs/core` player configuration.
 
